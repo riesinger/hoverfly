@@ -587,61 +587,92 @@ func (v *evalVisitor) callFunc(name string, funcVal reflect.Value, options *Opti
 	strType := reflect.TypeOf("")
 	boolType := reflect.TypeOf(true)
 
-	// check parameters number
+	// Patch: support variadic helper functions
 	addOptions := false
 	numIn := funcType.NumIn()
 
-	if numIn == len(params)+1 {
-		lastArgType := funcType.In(numIn - 1)
-		if reflect.TypeOf(options).AssignableTo(lastArgType) {
-			addOptions = true
-		}
-	}
-
-	if !addOptions && (len(params) != numIn) {
-		v.errorf("Helper '%s' called with wrong number of arguments, needed %d but got %d", name, numIn, len(params))
-	}
-
-	// check and collect arguments
-	args := make([]reflect.Value, numIn)
-	for i, param := range params {
-		arg := reflect.ValueOf(param)
-		argType := funcType.In(i)
-
-		if !arg.IsValid() {
-			if canBeNil(argType) {
-				arg = reflect.Zero(argType)
-			} else if argType.Kind() == reflect.String {
-				arg = reflect.ValueOf("")
-			} else {
-				// @todo Maybe we can panic on that
-				return reflect.Zero(strType)
+	if funcType.IsVariadic() {
+		// Bundle all params into a slice for the variadic argument
+		args := make([]reflect.Value, numIn)
+		// Fill non-variadic args if any (usually none for helpers)
+		for i := 0; i < numIn-1; i++ {
+			arg := reflect.ValueOf(params[i])
+			argType := funcType.In(i)
+			if !arg.IsValid() {
+				if canBeNil(argType) {
+					arg = reflect.Zero(argType)
+				} else if argType.Kind() == reflect.String {
+					arg = reflect.ValueOf("")
+				} else {
+					return reflect.Zero(strType)
+				}
 			}
+			if !arg.Type().AssignableTo(argType) {
+				if strType.AssignableTo(argType) {
+					arg = reflect.ValueOf(strValue(arg))
+				} else if boolType.AssignableTo(argType) {
+					val, _ := isTrueValue(arg)
+					arg = reflect.ValueOf(val)
+				} else {
+					v.errorf("Helper %s called with argument %d with type %s but it should be %s", name, i, arg.Type(), argType)
+				}
+			}
+			args[i] = arg
 		}
-
-		if !arg.Type().AssignableTo(argType) {
-			if strType.AssignableTo(argType) {
-				// convert parameter to string
+		// For the variadic param, pass all remaining params as a slice
+		variadicType := funcType.In(numIn - 1).Elem()
+		variadicArgs := reflect.MakeSlice(reflect.SliceOf(variadicType), len(params)-(numIn-1), len(params)-(numIn-1))
+		for i := numIn - 1; i < len(params); i++ {
+			arg := reflect.ValueOf(params[i])
+			if !arg.Type().AssignableTo(variadicType) {
 				arg = reflect.ValueOf(strValue(arg))
-			} else if boolType.AssignableTo(argType) {
-				// convert parameter to bool
-				val, _ := isTrueValue(arg)
-				arg = reflect.ValueOf(val)
-			} else {
-				v.errorf("Helper %s called with argument %d with type %s but it should be %s", name, i, arg.Type(), argType)
+			}
+			variadicArgs.Index(i - (numIn - 1)).Set(arg)
+		}
+		args[numIn-1] = variadicArgs
+		return funcVal.Call(args)[0]
+	} else {
+		if numIn == len(params)+1 {
+			lastArgType := funcType.In(numIn - 1)
+			if reflect.TypeOf(options).AssignableTo(lastArgType) {
+				addOptions = true
 			}
 		}
-
-		args[i] = arg
+		if !addOptions && (len(params) != numIn) {
+			v.errorf("Helper '%s' called with wrong number of arguments, needed %d but got %d", name, numIn, len(params))
+		}
+		// check and collect arguments
+		args := make([]reflect.Value, numIn)
+		for i, param := range params {
+			arg := reflect.ValueOf(param)
+			argType := funcType.In(i)
+			if !arg.IsValid() {
+				if canBeNil(argType) {
+					arg = reflect.Zero(argType)
+				} else if argType.Kind() == reflect.String {
+					arg = reflect.ValueOf("")
+				} else {
+					return reflect.Zero(strType)
+				}
+			}
+			if !arg.Type().AssignableTo(argType) {
+				if strType.AssignableTo(argType) {
+					arg = reflect.ValueOf(strValue(arg))
+				} else if boolType.AssignableTo(argType) {
+					val, _ := isTrueValue(arg)
+					arg = reflect.ValueOf(val)
+				} else {
+					v.errorf("Helper %s called with argument %d with type %s but it should be %s", name, i, arg.Type(), argType)
+				}
+			}
+			args[i] = arg
+		}
+		if addOptions {
+			args[numIn-1] = reflect.ValueOf(options)
+		}
+		return funcVal.Call(args)[0]
 	}
 
-	if addOptions {
-		args[numIn-1] = reflect.ValueOf(options)
-	}
-
-	result := funcVal.Call(args)
-
-	return result[0]
 }
 
 // callHelper invoqs helper function for given expression node

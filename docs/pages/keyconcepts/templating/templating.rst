@@ -49,7 +49,7 @@ Currently, you can get the following data from request to the response via templ
 Helper Methods
 --------------
 
-Additional data can come from helper methods. These are the ones Hoverfly currently support:
+Additional data can come from helper methods. These are the ones Hoverfly currently supports:
 
 +-----------------------------------------------------------+-----------------------------------------------------------+-----------------------------------------+
 | Description                                               | Example                                                   |  Result                                 |
@@ -529,13 +529,18 @@ In this case, you can use the internal key value data store. The following helpe
 +----------------------------+--------------------------------------------+-----------------------+
 | Get an entry               | ``{{ getValue 'id' }}``                    |  123                  |
 +----------------------------+--------------------------------------------+-----------------------+
-| Add a value to an arra     | ``{{ addToArray 'names' 'John' true }}``   |  John                 |
+| Add a value to an array    | ``{{ addToArray 'names' 'John' true }}``   |  John                 |
+| Get an array               | ``{{ getArray 'names' }}``                 |  ["John"]             |
+| Clear an array             | ``{{ initArray 'names' }}``                |  []                   |
 +----------------------------+--------------------------------------------+-----------------------+
 | Get an array               | ``{{ getArray 'names' }}``                 |  []string{"John"      |
 +----------------------------+--------------------------------------------+-----------------------+
 
+
 ``addToArray`` will create a new array if one doesn't exist. The boolean argument in ``putValue`` and ``addToArray``
 is used to control whether the set value is returned.
+
+``initArray`` will clear an existing array (set it to empty) or create a new empty array if it does not exist. This is useful for resetting arrays inside loops or before reusing them in a template.
 
 .. note::
 
@@ -601,7 +606,7 @@ You can use the following helper methods to join, split or replace string values
 +-----------------------------------------------------------+-----------------------------------------------------------+-----------------------------------------+
 | Description                                               | Example                                                   |  Result                                 |
 +===========================================================+===========================================================+=========================================+
-| String concatenate                                        | ``{{ concat 'bee' 'hive' }}``                             |  beehive                                |
+| String concatenate                                        | ``{{ concat 'bee' 'hive' 'buzz' }}``                       |  beehivebuzz                            |
 +-----------------------------------------------------------+-----------------------------------------------------------+-----------------------------------------+
 | String splitting                                          | ``{{ split 'bee,hive' ',' }}``                            |  []string{"bee", "hive"}                |
 +-----------------------------------------------------------+-----------------------------------------------------------+-----------------------------------------+

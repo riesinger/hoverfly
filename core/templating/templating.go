@@ -41,7 +41,6 @@ type Request struct {
 	Host       string
 }
 
-
 type Templator struct {
 	SupportedMethodMap map[string]interface{}
 	TemplateHelper     templateHelpers
@@ -62,7 +61,7 @@ func NewEnrichedTemplator(journal *journal.Journal) *Templator {
 		now:                time.Now,
 		fakerSource:        gofakeit.New(0),
 		TemplateDataSource: templateDataSource,
-		journal: journal,
+		journal:            journal,
 	}
 
 	helperMethodMap["now"] = t.nowHelper
@@ -79,7 +78,24 @@ func NewEnrichedTemplator(journal *journal.Journal) *Templator {
 	helperMethodMap["randomUuid"] = t.randomUuid
 	helperMethodMap["replace"] = t.replace
 	helperMethodMap["split"] = t.split
-	helperMethodMap["concat"] = t.concat
+	//helperMethodMap["concat"] = t.concat
+
+	// Register concatMany to accept a slice of interface{}
+	raymond.RemoveHelper("concat")
+	raymond.RegisterHelper("concat", func(args ...interface{}) string {
+		var parts []string
+		for _, arg := range args {
+			// If arg is a slice, flatten it
+			if s, ok := arg.([]interface{}); ok {
+				for _, v := range s {
+					parts = append(parts, fmt.Sprint(v))
+				}
+			} else {
+				parts = append(parts, fmt.Sprint(arg))
+			}
+		}
+		return strings.Join(parts, "")
+	})
 	helperMethodMap["length"] = t.length
 	helperMethodMap["substring"] = t.substring
 	helperMethodMap["rightmostCharacters"] = t.rightmostCharacters
@@ -111,6 +127,7 @@ func NewEnrichedTemplator(journal *journal.Journal) *Templator {
 	helperMethodMap["subtract"] = t.subtract
 	helperMethodMap["multiply"] = t.multiply
 	helperMethodMap["divide"] = t.divide
+	helperMethodMap["initArray"] = t.initArray
 	helperMethodMap["addToArray"] = t.addToArray
 	helperMethodMap["getArray"] = t.getArray
 	helperMethodMap["putValue"] = t.putValue

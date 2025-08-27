@@ -80,6 +80,18 @@ func Test_ApplyTemplate_MatchingRowsCsvAndReturnMatchedString(t *testing.T) {
 	Expect(template).To(Equal(`Test2`))
 }
 
+func Test_ApplyTemplate_InitArray_ClearsArray(t *testing.T) {
+	RegisterTestingT(t)
+
+	template, err := ApplyTemplate(
+		&models.RequestDetails{},
+		make(map[string]string),
+		`{{addToArray 'myArray' 'one' false}}{{addToArray 'myArray' 'two' false}}{{addToArray 'myArray' 'three' false}}{{addToArray 'myArray' 'four' false}}{{addToArray 'myArray' 'five' false}}{{initArray 'myArray'}}{{addToArray 'myArray' 'six' false}}{{#each (getArray 'myArray')}}{{this}}{{/each}}`,
+	)
+
+	Expect(err).To(BeNil())
+	Expect(template).To(Equal("six"))
+}
 func Test_ApplyTemplate_MatchingRowsCsvMissingDataSource(t *testing.T) {
 	RegisterTestingT(t)
 
