@@ -120,7 +120,14 @@ func (t templateHelpers) split(target, separator string) []string {
 func (t templateHelpers) concat(args ...interface{}) string {
 	var parts []string
 	for _, arg := range args {
-		parts = append(parts, fmt.Sprint(arg))
+		// If arg is a slice, flatten it
+		if s, ok := arg.([]interface{}); ok {
+			for _, v := range s {
+				parts = append(parts, fmt.Sprint(v))
+			}
+		} else {
+			parts = append(parts, fmt.Sprint(arg))
+		}
 	}
 	return strings.Join(parts, "")
 }

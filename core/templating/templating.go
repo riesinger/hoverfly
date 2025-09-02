@@ -78,23 +78,9 @@ func NewEnrichedTemplator(journal *journal.Journal) *Templator {
 	helperMethodMap["randomUuid"] = t.randomUuid
 	helperMethodMap["replace"] = t.replace
 	helperMethodMap["split"] = t.split
-	//helperMethodMap["concat"] = t.concat
-
 	// Register concatMany to accept a slice of interface{}
-	raymond.RemoveHelper("concat")
 	raymond.RegisterHelper("concat", func(args ...interface{}) string {
-		var parts []string
-		for _, arg := range args {
-			// If arg is a slice, flatten it
-			if s, ok := arg.([]interface{}); ok {
-				for _, v := range s {
-					parts = append(parts, fmt.Sprint(v))
-				}
-			} else {
-				parts = append(parts, fmt.Sprint(arg))
-			}
-		}
-		return strings.Join(parts, "")
+		return t.concat(args...)
 	})
 	helperMethodMap["length"] = t.length
 	helperMethodMap["substring"] = t.substring
