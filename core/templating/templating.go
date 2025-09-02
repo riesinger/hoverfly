@@ -79,6 +79,7 @@ func NewEnrichedTemplator(journal *journal.Journal) *Templator {
 	helperMethodMap["replace"] = t.replace
 	helperMethodMap["split"] = t.split
 	// Register concatMany to accept a slice of interface{}
+	raymond.RemoveHelper("concat") //This is here to allow testing to deregister and re-register concat if called multiple times
 	raymond.RegisterHelper("concat", func(args ...interface{}) string {
 		return t.concat(args...)
 	})
